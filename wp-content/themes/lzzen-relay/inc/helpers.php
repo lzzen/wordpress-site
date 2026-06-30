@@ -107,6 +107,70 @@ function lzzen_relay_verdict_class( $verdict ) {
 }
 
 /**
+ * @param array<string, mixed> $record Relay record.
+ * @return float
+ */
+function lzzen_relay_pass_rate( $record ) {
+	$total = (int) ( $record['pass_count'] ?? 0 ) + (int) ( $record['edge_count'] ?? 0 ) + (int) ( $record['fail_count'] ?? 0 );
+	if ( $total <= 0 ) {
+		return 0.0;
+	}
+
+	return round( ( (int) ( $record['pass_count'] ?? 0 ) / $total ) * 100, 1 );
+}
+
+/**
+ * @param string $grade Letter grade.
+ * @return string
+ */
+function lzzen_relay_grade_tone( $grade ) {
+	$grade = strtoupper( (string) $grade );
+	if ( in_array( $grade, array( 'A', 'A+' ), true ) ) {
+		return 'high';
+	}
+	if ( in_array( $grade, array( 'B', 'B+' ), true ) ) {
+		return 'mid';
+	}
+	if ( in_array( $grade, array( 'C', 'C+' ), true ) ) {
+		return 'low';
+	}
+
+	return 'fail';
+}
+
+/**
+ * @param array<int, array<string, mixed>> $records Relay records.
+ * @return array<string, int|float>
+ */
+function lzzen_relay_aggregate_stats( $records ) {
+	$certified = 0;
+	$score_sum = 0;
+	$score_count = 0;
+	$pass_total = 0;
+	$check_total = 0;
+
+	foreach ( $records as $record ) {
+		if ( ! empty( $record['certified'] ) ) {
+			++$certified;
+		}
+		if ( ! empty( $record['score'] ) ) {
+			$score_sum += (int) $record['score'];
+			++$score_count;
+		}
+		$pass_total += (int) ( $record['pass_count'] ?? 0 );
+		$check_total += (int) ( $record['pass_count'] ?? 0 ) + (int) ( $record['edge_count'] ?? 0 ) + (int) ( $record['fail_count'] ?? 0 );
+	}
+
+	return array(
+		'total'       => count( $records ),
+		'certified'   => $certified,
+		'avg_score'   => $score_count > 0 ? (int) round( $score_sum / $score_count ) : 0,
+		'pass_rate'   => $check_total > 0 ? round( ( $pass_total / $check_total ) * 100, 1 ) : 0.0,
+		'check_total' => $check_total,
+	);
+}
+
+/**
  * @param array<int, array<string, mixed>> $records Relay records.
  * @return array<int, array<string, mixed>>
  */
