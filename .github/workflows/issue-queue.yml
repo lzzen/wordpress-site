@@ -1,3 +1,4 @@
+# Makes newly queued agent work visible immediately in GitHub Issues.
 name: Queue agent issue
 
 on:

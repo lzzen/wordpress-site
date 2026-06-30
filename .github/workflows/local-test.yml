@@ -1,3 +1,4 @@
+# Runs deterministic checks on the local Windows runner.
 name: Local WordPress tests
 
 permissions:
