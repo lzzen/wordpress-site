@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const fs = require('fs');
 const path = require('path');
+const { requireRelayTheme, gotoRelayListing } = require('./helpers/relay-theme');
 
 const themeDir = path.join(__dirname, '../../wp-content/themes/lzzen-relay');
 
@@ -47,38 +48,27 @@ test.describe('lzzen-relay theme files', () => {
   });
 });
 
-async function isRelayThemeActive(page) {
-  await page.goto('/');
-  return page.locator('body.lzzen-relay').count();
-}
-
 test.describe('lzzen-relay pages', () => {
-  test('relay listing page renders ranking table when theme is active', async ({ page }) => {
-    if ((await isRelayThemeActive(page)) === 0) {
-      test.skip(true, 'lzzen-relay theme is not active on the test site');
+  test.beforeEach(async ({ page }, testInfo) => {
+    if (!(await requireRelayTheme(page))) {
+      testInfo.skip(true, 'lzzen-relay theme is not active on the test site');
     }
+  });
 
-    const response = await page.goto('/relays/');
-    expect(response).not.toBeNull();
-    expect(response.status()).toBeLessThan(400);
+  test('relay listing page renders ranking table when theme is active', async ({ page }) => {
+    await gotoRelayListing(page);
 
-    await expect(page.locator('[data-testid="relay-list-page"]')).toBeVisible();
-    await expect(page.locator('[data-testid="relay-stats-bar"]')).toBeVisible();
-    await expect(page.locator('[data-testid="relay-ranking-table"]')).toBeVisible();
-    await expect(page.locator('[data-testid="relay-all-section"]')).toBeVisible();
-    await expect(page.locator('[data-testid="relay-row"]').first()).toBeVisible();
+    await expect(page.getByTestId('relay-stats-bar')).toBeVisible();
+    await expect(page.getByTestId('relay-ranking-table')).toBeVisible();
+    await expect(page.getByTestId('relay-all-section')).toBeVisible();
+    await expect(page.getByTestId('relay-row').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: /AI API 中转站导航/i })).toBeVisible();
 
-    const bgColor = await page.evaluate(() => {
-      return getComputedStyle(document.body).backgroundColor;
-    });
+    const bgColor = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     expect(bgColor).not.toBe('rgb(15, 20, 25)');
   });
 
   test('relay detail page shows metrics, score panel and history', async ({ page }) => {
-    if ((await isRelayThemeActive(page)) === 0) {
-      test.skip(true, 'lzzen-relay theme is not active on the test site');
-    }
 
     const response = await page.goto('/leaderboard/vip-j3gb-com/');
     expect(response).not.toBeNull();
@@ -95,13 +85,13 @@ test.describe('lzzen-relay pages', () => {
   });
 
   test('listing links to relay detail page', async ({ page }) => {
-    if ((await isRelayThemeActive(page)) === 0) {
-      test.skip(true, 'lzzen-relay theme is not active on the test site');
-    }
+    await gotoRelayListing(page);
 
-    await page.goto('/relays/');
-    await page.locator('[data-relay-slug="vip-j3gb-com"] a').first().click();
+    const targetRow = page.locator('[data-testid="relay-row"][data-relay-slug="vip-j3gb-com"]');
+    await expect(targetRow).toBeVisible();
+    await targetRow.getByRole('link', { name: '测评' }).click();
+
     await expect(page).toHaveURL(/\/leaderboard\/vip-j3gb-com\/?$/);
-    await expect(page.locator('[data-testid="relay-detail-page"]')).toBeVisible();
+    await expect(page.getByTestId('relay-detail-page')).toBeVisible();
   });
 });
