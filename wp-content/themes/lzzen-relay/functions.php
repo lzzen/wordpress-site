@@ -115,14 +115,14 @@ function lzzen_relay_enqueue_assets() {
 		'lzzen-relay-theme',
 		get_template_directory_uri() . '/assets/theme.css',
 		array(),
-		'1.0.0'
+		'1.1.0'
 	);
 
 	wp_enqueue_script(
 		'lzzen-relay-theme',
 		get_template_directory_uri() . '/assets/theme.js',
 		array(),
-		'1.0.0',
+		'1.1.0',
 		true
 	);
 }
